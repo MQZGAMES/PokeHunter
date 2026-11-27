@@ -11,6 +11,7 @@ import { MoveForgetScene } from './menus';
 
 export class EvolutionScene implements Scene {
   opaque = true;
+  fullBleed = true;
   from: string;
   to: string;
   mix = 0; // 0 = from, 1 = to
@@ -181,7 +182,7 @@ export class EvolutionScene implements Scene {
       const w = Math.min(W - 8, 380);
       const h = 40;
       const X = (W - w) / 2;
-      const Y = H - h - 6;
+      const Y = H - h - 6 - this.g.safe.b;
       panel(x, X, Y, w, h, { r: 6 });
       wrap(x, this.msg, w - 18, 9).slice(0, 2).forEach((l, i) => text(x, l, X + 9, Y + 8 + i * 12, { size: 9 }));
       if (this.canCancel) text(x, 'B / Esc: interromper', X + w - 8, Y - 12, { size: 7, align: 'right', color: C.muted });

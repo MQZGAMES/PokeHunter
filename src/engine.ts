@@ -15,7 +15,16 @@ export class Screen {
   S = 4;
   W = 320;
   H = 200;
+  /** safe-area insets in logical px (notch, status bar, gesture bar) */
+  safe = { t: 0, r: 0, b: 0, l: 0 };
+  private probe: HTMLDivElement;
   constructor() {
+    this.probe = document.createElement('div');
+    this.probe.style.cssText =
+      'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+      'padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);' +
+      'padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);';
+    document.body.appendChild(this.probe);
     this.canvas = document.getElementById('game') as HTMLCanvasElement;
     this.ctx = this.canvas.getContext('2d', { alpha: false })!;
     this.resize();
@@ -38,6 +47,20 @@ export class Screen {
     this.W = Math.ceil(cw / this.S);
     this.H = Math.ceil(ch / this.S);
     this.ctx.imageSmoothingEnabled = false;
+    // Safe area: device insets, plus minimum margins on touch screens so nothing
+    // sits under the clock/battery bar or the home-gesture bar.
+    const cs = getComputedStyle(this.probe);
+    const env = (k: string) => parseFloat(cs.getPropertyValue(k)) || 0;
+    const touch = (window.matchMedia?.('(pointer: coarse)').matches ?? false) || navigator.maxTouchPoints > 0;
+    const port = vh > vw;
+    const css = {
+      t: Math.max(env('padding-top'), touch ? (port ? 34 : 10) : 0),
+      r: Math.max(env('padding-right'), touch && !port ? 12 : 0),
+      b: Math.max(env('padding-bottom'), touch ? (port ? 16 : 8) : 0),
+      l: Math.max(env('padding-left'), touch && !port ? 12 : 0),
+    };
+    const k = dpr / this.S;
+    this.safe = { t: Math.ceil(css.t * k), r: Math.ceil(css.r * k), b: Math.ceil(css.b * k), l: Math.ceil(css.l * k) };
   }
   get portrait() {
     return this.H > this.W;
@@ -69,6 +92,9 @@ export class Input {
   private padPrev: boolean[] = [];
   pointerX = -1;
   pointerY = -1;
+  /** offset subtracted from taps (scenes rendered inside the safe area) */
+  ox = 0;
+  oy = 0;
   onAnyInput: (() => void) | null = null;
   constructor(private screen: Screen) {
     window.addEventListener('keydown', (e) => {
@@ -202,7 +228,9 @@ export class Input {
   /** First unconsumed tap inside rect */
   tapIn(x: number, y: number, w: number, h: number): boolean {
     for (const t of this.taps) {
-      if (!t.consumed && t.x >= x && t.x < x + w && t.y >= y && t.y < y + h) {
+      const tx = t.x - this.ox;
+      const ty = t.y - this.oy;
+      if (!t.consumed && tx >= x && tx < x + w && ty >= y && ty < y + h) {
         t.consumed = true;
         return true;
       }

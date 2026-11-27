@@ -58,6 +58,7 @@ type Mode = 'busy' | 'action' | 'moves';
 
 export class BattleScene implements Scene {
   opaque = true;
+  fullBleed = true;
   mode: Mode = 'busy';
   sel = 0;
   moveSel = 0;
@@ -95,13 +96,14 @@ export class BattleScene implements Scene {
   layout() {
     const W = this.g.W;
     const H = this.g.H;
-    const panelH = this.portrait ? Math.max(118, Math.round(H * 0.34)) : 62;
+    const { t, r, b, l } = this.g.safe;
+    const panelH = (this.portrait ? Math.max(118, Math.round((H - t - b) * 0.34)) : 62) + b;
     const fieldH = H - panelH;
     const ex = this.portrait ? W * 0.7 : W * 0.7;
     const ey = this.portrait ? fieldH * 0.36 : fieldH * 0.42;
     const px = this.portrait ? W * 0.3 : W * 0.27;
     const py = this.portrait ? fieldH * 0.86 : fieldH * 0.9;
-    return { W, H, panelH, fieldH, ex, ey, px, py };
+    return { W, H, panelH, fieldH, ex, ey, px, py, t, r, b, l };
   }
 
   // ---------- Flow ----------
@@ -904,8 +906,8 @@ export class BattleScene implements Scene {
     const slide = this.introSlide;
     if (e.mon && e.visible) {
       const w = Math.min(118, L.W * 0.46);
-      const X = 6 - slide * 140;
-      const Y = 6;
+      const X = 6 + L.l - slide * 140;
+      const Y = 6 + L.t;
       panel(x, X, Y, w, 30, { r: 6 });
       text(x, displayName(e.mon), X + 7, Y + 4, { size: 9, weight: 700 });
       text(x, `Nv${e.level}`, X + w - 7, Y + 4.5, { size: 8, align: 'right', color: C.accent, weight: 700 });
@@ -918,7 +920,7 @@ export class BattleScene implements Scene {
     }
     if (p.mon && p.visible) {
       const w = Math.min(128, L.W * 0.5);
-      const X = L.W - w - 6 + slide * 140;
+      const X = L.W - w - 6 - L.r + slide * 140;
       const Y = L.fieldH - (this.portrait ? 44 : 42);
       panel(x, X, Y, w, 38, { r: 6 });
       text(x, displayName(p.mon), X + 7, Y + 4, { size: 9, weight: 700 });
@@ -949,37 +951,39 @@ export class BattleScene implements Scene {
       return;
     }
     const showActions = this.mode === 'action';
+    const x0 = L.l + pad;
+    const innerW = L.W - L.l - L.r - pad * 2;
     // message area
-    let msgW = L.W - pad * 2;
-    let msgH = L.panelH - pad * 2;
+    let msgW = innerW;
+    let msgH = L.panelH - L.b - pad * 2;
     if (showActions) {
       if (this.portrait) msgH = 30;
-      else msgW = L.W * 0.48;
+      else msgW = innerW * 0.5;
     }
-    panel(x, pad, Y + pad, msgW, msgH, { r: 6, glow: false });
+    panel(x, x0, Y + pad, msgW, msgH, { r: 6, glow: false });
     const lines = wrap(x, this.msg.slice(0, Math.floor(this.msgShown)), msgW - 14, 9);
-    lines.slice(0, this.portrait ? 4 : 3).forEach((l, i) => text(x, l, pad + 7, Y + pad + 6 + i * 11.5, { size: 9 }));
+    lines.slice(0, this.portrait ? 4 : 3).forEach((l, i) => text(x, l, x0 + 7, Y + pad + 6 + i * 11.5, { size: 9 }));
     if (this.waitingAdvance && this.msgShown >= this.msg.length) {
       const bob = Math.sin(this.g.time / 150) * 1.2;
       x.fillStyle = C.accent;
       x.beginPath();
-      x.moveTo(pad + msgW - 12, Y + pad + msgH - 9 + bob);
-      x.lineTo(pad + msgW - 6, Y + pad + msgH - 9 + bob);
-      x.lineTo(pad + msgW - 9, Y + pad + msgH - 5 + bob);
+      x.moveTo(x0 + msgW - 12, Y + pad + msgH - 9 + bob);
+      x.lineTo(x0 + msgW - 6, Y + pad + msgH - 9 + bob);
+      x.lineTo(x0 + msgW - 9, Y + pad + msgH - 5 + bob);
       x.fill();
     }
     if (showActions) {
       const labels: [string, string, string][] = [['fight', 'LUTAR', '#c8402a'], ['bag', 'BOLSA', '#c8902a'], ['party', 'EQUIPE', '#2a9a5a'], ['run', 'FUGIR', '#3a6ac8']];
       let ax: number, ay: number, aw: number, ah: number;
       if (this.portrait) {
-        ax = pad;
+        ax = x0;
         ay = Y + pad + msgH + 4;
-        aw = L.W - pad * 2;
-        ah = L.H - ay - pad;
+        aw = innerW;
+        ah = L.H - L.b - ay - pad;
       } else {
-        ax = pad + msgW + 4;
+        ax = x0 + msgW + 4;
         ay = Y + pad;
-        aw = L.W - ax - pad;
+        aw = innerW - msgW - 4;
         ah = msgH;
       }
       const bw = (aw - 4) / 2;
@@ -999,12 +1003,14 @@ export class BattleScene implements Scene {
     const Y = L.fieldH;
     const mon = this.battle.pm;
     const backW = 44;
-    const aw = L.W - pad * 2 - (this.portrait ? 0 : backW + 4);
-    const topH = this.portrait ? L.panelH - pad * 2 - 22 : L.panelH - pad * 2;
+    const x0 = L.l + pad;
+    const innerW = L.W - L.l - L.r - pad * 2;
+    const aw = innerW - (this.portrait ? 0 : backW + 4);
+    const topH = (this.portrait ? L.panelH - pad * 2 - 22 : L.panelH - pad * 2) - L.b;
     const bw = (aw - 4) / 2;
     const bh = (topH - 4) / 2;
     for (let i = 0; i < 4; i++) {
-      const bx = pad + (i % 2) * (bw + 4);
+      const bx = x0 + (i % 2) * (bw + 4);
       const by = Y + pad + Math.floor(i / 2) * (bh + 4);
       const ms = mon.moves[i];
       if (!ms) {
@@ -1019,17 +1025,18 @@ export class BattleScene implements Scene {
       this.rects.push({ r: [bx, by, bw, bh], id: 'm' + i });
     }
     if (this.portrait) {
-      const by = Y + L.panelH - pad - 20;
+      const by = Y + L.panelH - L.b - pad - 20;
       const sm = mon.moves[this.moveSel];
       if (sm) {
         const mv = move(sm.id);
         const cat = mv.cat === 'fisico' ? 'Físico' : mv.cat === 'especial' ? 'Especial' : 'Status';
-        text(x, `${cat} · Poder ${mv.power || '—'} · Precisão ${mv.acc}`, pad + 2, by + 5, { size: 7, color: C.muted, maxW: L.W - 70 });
+        text(x, `${cat} · Poder ${mv.power || '—'} · Precisão ${mv.acc}`, x0 + 2, by + 5, { size: 7, color: C.muted, maxW: innerW - 60 });
       }
-      button(x, L.W - pad - 52, by, 52, 18, '‹ Voltar', { color: '#5a3a6a', size: 8 });
-      this.rects.push({ r: [L.W - pad - 52, by, 52, 18], id: 'back' });
+      const bxp = L.W - L.r - pad - 56;
+      button(x, bxp, by, 56, 20, '‹ Voltar', { color: '#5a3a6a', size: 8 });
+      this.rects.push({ r: [bxp, by, 56, 20], id: 'back' });
     } else {
-      const bx = L.W - pad - backW;
+      const bx = L.W - L.r - pad - backW;
       button(x, bx, Y + pad, backW, topH, '‹', { color: '#5a3a6a', size: 12, sub: 'Voltar' });
       this.rects.push({ r: [bx, Y + pad, backW, topH], id: 'back' });
     }
@@ -1039,8 +1046,8 @@ export class BattleScene implements Scene {
     const lp = this.levelPanel!;
     const w = 128;
     const h = 16 + lp.rows.length * 11 + 4;
-    const X = L.W - w - 6;
-    const Y = Math.max(4, L.fieldH - h - 50);
+    const X = L.W - w - 6 - L.r;
+    const Y = Math.max(4 + L.t, L.fieldH - h - 50);
     panel(x, X, Y, w, h, { r: 6 });
     text(x, lp.name, X + 7, Y + 4, { size: 8, weight: 700, color: C.accent, maxW: w - 12 });
     lp.rows.forEach(([n, a, b], i) => {

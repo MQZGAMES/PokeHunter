@@ -1,5 +1,6 @@
-import '@fontsource/pixelify-sans/500.css';
-import '@fontsource/pixelify-sans/700.css';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
 import { Game } from './game';
 import { TitleScene } from './scenes/title';
 
@@ -21,7 +22,7 @@ async function boot() {
   }
   try {
     await Promise.race([
-      Promise.all([document.fonts.load("500 16px 'Pixelify Sans'"), document.fonts.load("700 16px 'Pixelify Sans'")]),
+      Promise.all([document.fonts.load("700 16px 'Nunito'"), document.fonts.load("800 16px 'Nunito'"), document.fonts.load("900 16px 'Nunito'")]),
       new Promise((r) => setTimeout(r, 2500)),
     ]);
   } catch {

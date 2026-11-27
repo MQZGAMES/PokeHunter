@@ -2,8 +2,9 @@ import { TYPE_INFO, type ElementType } from '../data/types';
 import { STATUS_INFO, type StatusId } from '../data/moves';
 import { roundRect, type Ctx } from '../gfx/pixel';
 
-export const FONT_FAMILY = "'Pixelify Sans', 'Trebuchet MS', monospace";
-export const font = (size: number, weight = 500) => `${weight} ${size}px ${FONT_FAMILY}`;
+export const FONT_FAMILY = "'Nunito', 'Segoe UI', system-ui, sans-serif";
+/** Nunito: 500 -> 700 (body), 700 -> 800 (bold), 900 stays */
+export const font = (size: number, weight = 500) => `${weight >= 900 ? 900 : weight >= 700 ? 800 : 700} ${size}px ${FONT_FAMILY}`;
 
 export const C = {
   panel: 'rgba(14,18,40,0.94)',

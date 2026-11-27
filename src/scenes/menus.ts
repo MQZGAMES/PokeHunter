@@ -19,7 +19,7 @@ function bgScreen(x: Ctx, g: Game, title: string, accent = '#2a3a8a') {
   grd.addColorStop(0, '#141a3e');
   grd.addColorStop(1, '#0a0d22');
   x.fillStyle = grd;
-  x.fillRect(0, 0, g.W, g.H);
+  g.fillScreen(x, x.fillStyle);
   // diagonal stripes
   x.save();
   x.globalAlpha = 0.06;
@@ -116,7 +116,7 @@ export class StartMenu implements Scene {
   render(x: Ctx) {
     const g = this.g;
     x.fillStyle = 'rgba(5,8,20,0.45)';
-    x.fillRect(0, 0, g.W, g.H);
+    g.fillScreen(x, x.fillStyle);
     const w = Math.min(150, g.W - 20);
     const bh = 22;
     const h = 52 + this.items.length * (bh + 3);
@@ -618,7 +618,7 @@ export class QtyScene implements Scene {
   render(x: Ctx) {
     const g = this.g;
     x.fillStyle = 'rgba(0,0,0,0.5)';
-    x.fillRect(0, 0, g.W, g.H);
+    g.fillScreen(x, x.fillStyle);
     const w = Math.min(220, g.W - 16);
     const h = 84;
     const X = (g.W - w) / 2;
@@ -996,7 +996,7 @@ export class StarterScene implements Scene {
   render(x: Ctx) {
     const g = this.g;
     x.fillStyle = 'rgba(5,8,20,0.6)';
-    x.fillRect(0, 0, g.W, g.H);
+    g.fillScreen(x, x.fillStyle);
     const portrait = g.screen.portrait;
     const cw = portrait ? g.W - 20 : Math.min(120, (g.W - 24) / 3);
     const ch = portrait ? Math.min(100, (g.H - 40) / 3 - 5) : Math.min(g.H - 40, 150);

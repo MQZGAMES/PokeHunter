@@ -8,6 +8,7 @@ import { Overworld } from './overworld';
 
 export class TitleScene implements Scene {
   opaque = true;
+  fullBleed = true;
   t = 0;
   sel = 0;
   rects: [number, number, number, number][] = [];
@@ -127,9 +128,9 @@ export class TitleScene implements Scene {
       x.drawImage(img, Math.round(cx - 40), Math.round(H * 0.86 - 78 + bob));
     });
     // logo
-    const ly = H * 0.14 + Math.sin(t / 700) * 2;
+    const ly = Math.max(H * 0.14, this.g.safe.t + 14) + Math.sin(t / 700) * 2;
     const size = Math.min(40, W / 7);
-    x.font = font(size, 700);
+    x.font = font(size, 900);
     x.textAlign = 'center';
     x.textBaseline = 'top';
     x.lineJoin = 'round';
@@ -157,6 +158,6 @@ export class TitleScene implements Scene {
         return r;
       });
     }
-    text(x, '© MQZGAMES · v1.0', W / 2, H - 11, { size: 7, align: 'center', color: C.muted });
+    text(x, '© MQZGAMES · v1.0', W / 2, H - 12 - this.g.safe.b, { size: 7, align: 'center', color: C.muted });
   }
 }

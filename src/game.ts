@@ -10,6 +10,9 @@ export interface Scene {
   render(x: Ctx): void;
   /** runs every frame even when not on top */
   tick?(dt: number): void;
+  /** full-bleed scenes draw edge to edge and place their own UI inside g.safe;
+   *  other scenes are drawn translated into the safe area automatically */
+  fullBleed?: boolean;
   onTop?(): void;
 }
 
@@ -24,12 +27,28 @@ export class Game {
   toastMsg: { text: string; until: number } | null = null;
   time = 0;
   private last = 0;
+  private inset = false;
 
+  get safe() {
+    return this.screen.safe;
+  }
+  /** width/height of the current drawing space (safe area for normal scenes) */
   get W() {
-    return this.screen.W;
+    return this.inset ? this.safeW : this.screen.W;
   }
   get H() {
-    return this.screen.H;
+    return this.inset ? this.safeH : this.screen.H;
+  }
+  get safeW() {
+    return this.screen.W - this.screen.safe.l - this.screen.safe.r;
+  }
+  get safeH() {
+    return this.screen.H - this.screen.safe.t - this.screen.safe.b;
+  }
+  /** fills the whole physical screen, even from inside a safe-area scene */
+  fillScreen(x: Ctx, style: string | CanvasGradient | CanvasPattern) {
+    x.fillStyle = style;
+    x.fillRect(-this.screen.safe.l - 2, -this.screen.safe.t - 2, this.screen.W + 4, this.screen.H + 4);
   }
   get top(): Scene | undefined {
     return this.scenes[this.scenes.length - 1];
@@ -73,7 +92,21 @@ export class Game {
     this.input.frame();
     this.clock.tick(dt);
     for (const s of this.scenes) s.tick?.(dt);
-    this.top?.update(dt);
+    const top = this.top;
+    if (top) {
+      const sf = this.screen.safe;
+      const inset = !top.fullBleed;
+      this.inset = inset;
+      this.input.ox = inset ? sf.l : 0;
+      this.input.oy = inset ? sf.t : 0;
+      try {
+        top.update(dt);
+      } finally {
+        this.inset = false;
+        this.input.ox = 0;
+        this.input.oy = 0;
+      }
+    }
     const x = this.screen.ctx;
     const S = this.screen.S;
     x.setTransform(1, 0, 0, 1, 0, 0);
@@ -87,15 +120,25 @@ export class Game {
         start = i;
         break;
       }
+    const sf = this.screen.safe;
     for (let i = start; i < this.scenes.length; i++) {
+      const sc = this.scenes[i];
       x.save();
-      this.scenes[i].render(x);
-      x.restore();
+      if (!sc.fullBleed) {
+        x.translate(sf.l, sf.t);
+        this.inset = true;
+      }
+      try {
+        sc.render(x);
+      } finally {
+        this.inset = false;
+        x.restore();
+      }
     }
     if (this.toastMsg && this.toastMsg.until > this.time) {
       const w = measure(x, this.toastMsg.text, 8) + 16;
-      panel(x, (this.W - w) / 2, 6, w, 16, { r: 8 });
-      text(x, this.toastMsg.text, this.W / 2, 10, { size: 8, align: 'center' });
+      panel(x, (this.W - w) / 2, sf.t + 26, w, 17, { r: 8 });
+      text(x, this.toastMsg.text, this.W / 2, sf.t + 29.5, { size: 8, align: 'center' });
     }
     if (this.fadeAlpha > 0) {
       x.globalAlpha = this.fadeAlpha;
@@ -154,10 +197,11 @@ export class Game {
   }
 }
 
+/** Dialog box rect, in safe-area coordinates. */
 export function dialogRect(g: Game): [number, number, number, number] {
-  const w = Math.min(g.W - 8, 380);
-  const h = g.screen.portrait ? 50 : 44;
-  return [(g.W - w) / 2, g.H - h - 4, w, h];
+  const w = Math.min(g.safeW - 8, 380);
+  const h = g.screen.portrait ? 52 : 46;
+  return [(g.safeW - w) / 2, g.safeH - h - 4, w, h];
 }
 
 export class DialogScene implements Scene {

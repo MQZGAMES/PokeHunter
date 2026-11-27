@@ -119,6 +119,7 @@ function objSprite(o: Obj): HTMLCanvasElement | null {
 
 export class Overworld implements Scene {
   opaque = true;
+  fullBleed = true;
   map!: MapDef;
   ground: HTMLCanvasElement[] = [];
   player!: Actor;
@@ -779,13 +780,14 @@ export class Overworld implements Scene {
     // menu button
     const label = 'MENU';
     const w = measure(x, label, 8, 700) + 18;
-    this.menuRect = [W - w - 5, 5, w, 16];
+    const sf = this.g.safe;
+    this.menuRect = [W - w - 6 - sf.r, 6 + sf.t, w, 18];
     panel(x, this.menuRect[0], this.menuRect[1], this.menuRect[2], this.menuRect[3], { r: 8 });
     for (let i = 0; i < 3; i++) {
       x.fillStyle = C.accent;
-      x.fillRect(this.menuRect[0] + 6, this.menuRect[1] + 5 + i * 2.5, 5, 1.2);
+      x.fillRect(this.menuRect[0] + 6, this.menuRect[1] + 6 + i * 2.5, 5, 1.2);
     }
-    text(x, label, this.menuRect[0] + 14, this.menuRect[1] + 4, { size: 8, weight: 700 });
+    text(x, label, this.menuRect[0] + 14, this.menuRect[1] + 4.5, { size: 8, weight: 700 });
     // clock
     if (!this.map.indoor) {
       const c = Math.floor(this.g.state.clock);
@@ -794,15 +796,15 @@ export class Overworld implements Scene {
       const night = this.isNight();
       const s = `${night ? '☾' : '☀'} ${hh}:${mm}`;
       const cw = measure(x, s, 8, 700) + 12;
-      panel(x, 5, 5, cw, 16, { r: 8 });
-      text(x, s, 11, 9, { size: 8, weight: 700, color: night ? '#b8c4ff' : C.accent });
+      panel(x, 6 + sf.l, 6 + sf.t, cw, 18, { r: 9 });
+      text(x, s, 12 + sf.l, 10 + sf.t, { size: 8, weight: 700, color: night ? '#b8c4ff' : C.accent });
     }
     // area banner
     if (this.banner && this.banner.t < 2600) {
       const t = this.banner.t;
       const k = t < 300 ? ease.outCubic(t / 300) : t > 2200 ? 1 - (t - 2200) / 400 : 1;
       const bw = measure(x, this.banner.text, 11, 700) + 30;
-      const by = 26 - (1 - k) * 30;
+      const by = 30 + sf.t - (1 - k) * 30;
       x.globalAlpha = Math.max(0, k);
       panel(x, (W - bw) / 2, by, bw, 22, { r: 4 });
       text(x, this.banner.text, W / 2, by + 5, { size: 11, align: 'center', weight: 700, color: C.accent });
